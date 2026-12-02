@@ -8,6 +8,7 @@ salted hashes (services.security.hash_value) — never raw IPs or addresses.
 from __future__ import annotations
 
 import datetime as dt
+import ipaddress
 from typing import Any, cast
 
 from sqlalchemy import CursorResult, delete, func, select
@@ -46,11 +47,33 @@ def purge_expired(session: Session) -> int:
 
 
 def client_ip(forwarded_for: str | None, direct: str | None) -> str:
-    """Client address for rate limiting.
+    """Client key for rate limiting.
 
     Behind our ingress the LAST X-Forwarded-For entry is the one the trusted
     proxy appended; earlier entries are client-forgeable and ignored.
+
+    The address is then normalised by `_rate_key`, so an IPv6 client is counted
+    per /64 rather than per address.
     """
     if forwarded_for:
-        return forwarded_for.rsplit(",", 1)[-1].strip()
-    return direct or "unknown"
+        return _rate_key(forwarded_for.rsplit(",", 1)[-1].strip())
+    return _rate_key(direct) if direct else "unknown"
+
+
+def _rate_key(address: str) -> str:
+    """Normalise a client address to the unit a per-IP budget should bind to.
+
+    An IPv6 subscriber gets a whole /64 and can rotate through it freely
+    (privacy addresses do it by design), so a per-address budget would not bind:
+    IPv6 is counted per /64. An IPv4-mapped IPv6 address counts as its IPv4
+    address. Anything unparsable is kept verbatim, as before.
+    """
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.ipv4_mapped is not None:
+            return str(ip.ipv4_mapped)
+        return str(ipaddress.IPv6Network((ip, 64), strict=False))
+    return str(ip)
