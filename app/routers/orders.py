@@ -25,7 +25,7 @@ from app.i18n import (
     enabled_locale_names,
     resolve_locale,
 )
-from app.services import backend, mailer, orders, ratelimit
+from app.services import backend, mailer, orders, ratelimit, turnstile
 from app.services.security import check_form_token, issue_form_token
 from app.templating import templates
 
@@ -255,6 +255,7 @@ def submit_offer(
     consent: bool = Form(False),
     form_token: str = Form(""),
     website: str = Form(""),  # honeypot — humans never see or fill this
+    turnstile_token: str = Form("", alias="cf-turnstile-response"),
     x_forwarded_for: str | None = Header(None),
 ) -> Response:
     locale = _locale(request)
@@ -301,7 +302,12 @@ def submit_offer(
     if data.errors:
         return form_page(data=data, errors=data.errors, status_code=422)
 
-    # 4) Rate limits (per IP, then per e-mail address). Commit the recorded
+    # 4) Cloudflare Turnstile (no-op when inactive). After the cheap local
+    # checks, before rate limits so a failed challenge spends no budget.
+    if not turnstile.verify(turnstile_token):
+        return form_page(data=data, banner="error.turnstile", status_code=400)
+
+    # 5) Rate limits (per IP, then per e-mail address). Commit the recorded
     # events immediately: a later mailer rollback must NOT erase them, or the
     # counters could never trip during an SMTP outage — exactly when they matter.
     ip = ratelimit.client_ip(x_forwarded_for, request.client.host if request.client else None)
@@ -314,7 +320,7 @@ def submit_offer(
     if not within_budget:
         return form_page(data=data, banner="error.rate_limited", status_code=429)
 
-    # 5) Persist pending offer request + send the verification e-mail.
+    # 6) Persist pending offer request + send the verification e-mail.
     order, raw_token = orders.create_or_refresh_pending(session, data, locale)
     try:
         mailer.send_verification(order, orders.verification_url(raw_token))

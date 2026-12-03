@@ -53,7 +53,9 @@ class Settings:
     rate_max_per_email: int = int(os.getenv("RATE_MAX_PER_EMAIL", "3"))
     # Salt for hashing IPs/emails in RATE_EVENTS (never stored raw).
     rate_hash_salt: str = os.getenv("RATE_HASH_SALT", "dev-only-salt")
-    # Cloudflare Turnstile — wired but disabled until spam demands it.
+    # Cloudflare Turnstile (managed mode) in front of the offer form. Active only
+    # when enabled AND both keys are set; see services/turnstile.py for the
+    # fail-open/fail-closed policy. The secret arrives from the secret store.
     turnstile_enabled: bool = os.getenv("TURNSTILE_ENABLED", "false").lower() == "true"
     turnstile_site_key: str = os.getenv("TURNSTILE_SITE_KEY", "")
     turnstile_secret_key: str = os.getenv("TURNSTILE_SECRET_KEY", "")
@@ -86,6 +88,12 @@ class Settings:
     # otherwise self-only policy still loads it.
     analytics_src: str = os.getenv("ANALYTICS_SRC", "").strip()
     analytics_website_id: str = os.getenv("ANALYTICS_WEBSITE_ID", "").strip()
+
+    @property
+    def turnstile_active(self) -> bool:
+        return bool(
+            self.turnstile_enabled and self.turnstile_site_key and self.turnstile_secret_key
+        )
 
     @property
     def analytics_enabled(self) -> bool:

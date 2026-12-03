@@ -18,7 +18,7 @@ not an archive: rows exist only long enough to run the double-opt-in and are the
 purged.
 
 ```
-                         Cloudflare edge (TLS, WAF, Turnstile-ready)
+                         Cloudflare edge (TLS, WAF, Turnstile)
                                      │  (Cloudflare Tunnel, outbound-only)
                                      ▼
    Visitor ──HTTP──▶  cake-order (FastAPI, k3s)  ──SMTP──▶  chef + customer mailboxes
@@ -116,10 +116,20 @@ Ordered, fail-safe steps:
    Notable: names are rejected if they contain control chars (they reach an
    e-mail `Subject`); lead time is checked against `earliest_due_date()` anchored
    to Budapest wall-clock.
-4. **Rate limits** (per IP, then per e-mail). The recorded events are
+4. **Cloudflare Turnstile** ([`services/turnstile.py`](../app/services/turnstile.py))
+   — active when `TURNSTILE_ENABLED=true` and both `TURNSTILE_SITE_KEY` and
+   `TURNSTILE_SECRET_KEY` are set. Managed mode with `interaction-only`
+   appearance: most visitors see nothing, a suspicious one gets a one-click
+   checkbox. The widget's `cf-turnstile-response` token is checked with
+   Siteverify. A **visitor-side** failure (missing/invalid/expired/reused token)
+   re-renders the form with a banner; an **our-side** failure (Siteverify
+   unreachable, 5xx, bad secret) **fails open** and logs, so a Cloudflare outage
+   can't stop quote requests — the other layers still apply. Runs before the
+   rate limits so a failed challenge spends no budget.
+5. **Rate limits** (per IP, then per e-mail). The recorded events are
    **committed immediately** — a later mailer rollback must not erase them, or
    the counters could never trip during an SMTP outage.
-5. **Persist pending + send verification e-mail**. `create_or_refresh_pending`
+6. **Persist pending + send verification e-mail**. `create_or_refresh_pending`
    refreshes the existing pending row for an e-mail (new token) instead of
    piling up duplicates. If the mail send fails, the transaction is rolled back
    and the form re-renders with a banner.
@@ -159,8 +169,10 @@ This app is **public and unauthenticated**, so defense is layered:
   HSTS is added at the TLS-terminating edge, not here.
 - **`/metrics` is 404'd on public hosts** (`PUBLIC_HOSTS`) so the tunnel can't
   expose Prometheus data; in-cluster scrapers reach it by service name.
-- **Bot defense**: honeypot + signed form token + sliding-window rate limits;
-  Turnstile is wired but disabled until spam demands it.
+- **Bot defense**: honeypot + signed form token + Cloudflare Turnstile +
+  sliding-window rate limits. When Turnstile is active the CSP adds
+  `https://challenges.cloudflare.com` to `script-src` and `frame-src` — that
+  origin only — and the privacy page discloses it (hu/en/de).
 - **Data minimization**: token hash only; salted-hash rate keys; retention purge.
 - **No open redirect**: the `?lang=` handler collapses anything that isn't a
   single-leading-slash path to `/`.

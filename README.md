@@ -23,8 +23,8 @@ address on the submitted request.
 - **Offer-request form** (`/ajanlatkeres`) with server-side validation (the
   slice count is required for the per-slice cake types, optional for
   Desszertek/Egyéb) and
-  layered bot defense (honeypot + signed form-timestamp + per-IP/e-mail rate
-  limits; Cloudflare Turnstile wired but off).
+  layered bot defense (honeypot + signed form-timestamp + Cloudflare Turnstile
+  in managed mode + per-IP/e-mail rate limits).
 - **Double opt-in**: a submission is *pending* until the customer clicks the
   verification link; only then are e-mails sent and the draft forwarded.
 - **Gallery with lightbox** — thumbnails in a grid, click for a full-size

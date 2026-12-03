@@ -199,6 +199,10 @@ HU: dict[str, str] = {
     "error.too_fast": "Kérlek, próbáld újra elküldeni az űrlapot.",
     "error.rate_limited": "Túl sok próbálkozás. Kérlek, próbáld újra később.",
     "error.send_failed": "Az e-mail küldése nem sikerült. Kérlek, próbáld újra később.",
+    "error.turnstile": "Nem sikerült ellenőrizni, hogy nem vagy robot. Kérlek, próbáld újra.",
+    "form.turnstile_noscript": (
+        "Az ajánlatkérés elküldéséhez engedélyezd a JavaScriptet, vagy írj nekünk: {email}."
+    ),
     # submitted page
     "submitted.title": "Már majdnem kész!",
     "submitted.body": (
@@ -434,6 +438,10 @@ EN: dict[str, str] = {
     "error.too_fast": "Please try submitting the form again.",
     "error.rate_limited": "Too many attempts. Please try again later.",
     "error.send_failed": "Sending the e-mail failed. Please try again later.",
+    "error.turnstile": "We couldn't confirm that you're not a robot. Please try again.",
+    "form.turnstile_noscript": (
+        "To send an offer request, please enable JavaScript, or e-mail us at {email}."
+    ),
     "submitted.title": "Almost done!",
     "submitted.body": (
         "We have sent a confirmation e-mail to {email}. Click the link in it to "
@@ -668,6 +676,11 @@ DE: dict[str, str] = {
     "error.too_fast": "Bitte senden Sie das Formular erneut ab.",
     "error.rate_limited": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
     "error.send_failed": "Der E-Mail-Versand ist fehlgeschlagen. Bitte versuchen Sie es später.",
+    "error.turnstile": "Die Sicherheitsprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "form.turnstile_noscript": (
+        "Um eine Angebotsanfrage zu senden, aktivieren Sie bitte JavaScript "
+        "oder schreiben Sie uns an {email}."
+    ),
     "submitted.title": "Fast geschafft!",
     "submitted.body": (
         "Wir haben eine Bestätigungs-E-Mail an {email} gesendet. Klicken Sie auf "

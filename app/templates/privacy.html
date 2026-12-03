@@ -21,8 +21,16 @@
         {% if analytics_enabled %}For anonymous visitor statistics we use Umami, a
         self-hosted analytics tool running on our own infrastructure: it sets no
         cookies, does not track you across sites, and stores no personal data —
-        only aggregate counts.{% else %}No analytics, no tracking, no third-party
-        services.{% endif %}</p>
+        only aggregate counts.{% else %}No analytics, no tracking{% if not settings.turnstile_active %},
+        no third-party services{% endif %}.{% endif %}</p>
+      {% if settings.turnstile_active %}<p><strong>Spam protection.</strong> On the
+        offer-request form we use Cloudflare Turnstile (Cloudflare, Inc.) to tell people
+        from automated spam. It runs in your browser and sends Cloudflare technical
+        information about it (such as your IP address and browser characteristics),
+        and may store what this check needs in your browser — never the contents of
+        the form. Legal basis: our legitimate interest in protecting the form from
+        abuse (GDPR Art. 6(1)(f)). Details:
+        <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Cloudflare's Turnstile privacy addendum</a>.</p>{% endif %}
       <p><strong>Recipients.</strong> Your data is not shared with third parties; it is
         processed on our own infrastructure and delivered to us by e-mail.</p>
       <p><strong>Your rights.</strong> You may request access, correction, or deletion
@@ -49,7 +57,15 @@
         ein selbst gehostetes Analysewerkzeug auf unserer eigenen Infrastruktur: Es
         setzt keine Cookies, verfolgt Sie nicht über Websites hinweg und speichert
         keine personenbezogenen Daten — nur aggregierte Zählwerte.{% else %}Keine
-        Analyse, kein Tracking, keine Drittanbieter.{% endif %}</p>
+        Analyse, kein Tracking{% if not settings.turnstile_active %}, keine Drittanbieter{% endif %}.{% endif %}</p>
+      {% if settings.turnstile_active %}<p><strong>Spamschutz.</strong> Im
+        Anfrageformular nutzen wir Cloudflare Turnstile (Cloudflare, Inc.), um Menschen
+        von automatisiertem Spam zu unterscheiden. Es läuft in Ihrem Browser,
+        übermittelt Cloudflare technische Informationen (z. B. IP-Adresse und
+        Browsermerkmale) und kann dafür Nötiges in Ihrem Browser speichern — niemals
+        den Inhalt des Formulars. Rechtsgrundlage: unser berechtigtes Interesse am
+        Schutz des Formulars vor Missbrauch (Art. 6 Abs. 1 lit. f DSGVO). Details:
+        <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Turnstile-Datenschutzzusatz von Cloudflare</a>.</p>{% endif %}
       <p><strong>Empfänger.</strong> Ihre Daten werden nicht an Dritte weitergegeben;
         sie werden auf unserer eigenen Infrastruktur verarbeitet und uns per E-Mail
         zugestellt.</p>
@@ -74,8 +90,16 @@
         {% if analytics_enabled %}Anonim látogatottsági statisztikához az Umamit
         használjuk, amely saját infrastruktúránkon fut: nem helyez el sütit, nem
         követi Önt oldalak között, és nem tárol személyes adatot — csak összesített
-        számokat.{% else %}Nincs analitika, nincs követés, nincsenek külső
-        szolgáltatók.{% endif %}</p>
+        számokat.{% else %}Nincs analitika, nincs követés{% if not settings.turnstile_active %},
+        nincsenek külső szolgáltatók{% endif %}.{% endif %}</p>
+      {% if settings.turnstile_active %}<p><strong>Spamvédelem.</strong> Az ajánlatkérő
+        űrlapon a Cloudflare Turnstile szolgáltatását (Cloudflare, Inc.) használjuk,
+        hogy megkülönböztessük az embereket az automatikus spamtől. A böngészőjében
+        fut, technikai adatokat (például IP-címet és böngészőjellemzőket) küld a
+        Cloudflare-nek, és az ellenőrzéshez szükséges adatot tárolhat a böngészőjében
+        — az űrlap tartalmát soha. Jogalap: jogos érdekünk az űrlap visszaélés elleni
+        védelméhez (GDPR 6. cikk (1) f)). Részletek:
+        <a href="https://www.cloudflare.com/turnstile-privacy-policy/">a Cloudflare Turnstile adatvédelmi kiegészítése</a>.</p>{% endif %}
       <p><strong>Címzettek.</strong> Adatait harmadik félnek nem adjuk át; saját
         infrastruktúránkon dolgozzuk fel, és e-mailben jut el hozzánk.</p>
       <p><strong>Az Ön jogai.</strong> Bármikor kérhet hozzáférést, helyesbítést vagy

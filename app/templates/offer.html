@@ -131,13 +131,18 @@
       </label>
       {% if errors.get('consent') %}<small class="co-error">{{ t(errors['consent'], locale) }}</small>{% endif %}
 
-      {% if settings.turnstile_enabled %}
-        {# Cloudflare Turnstile slot — enabling it also requires widening the CSP. #}
-        <div class="cf-turnstile" data-sitekey="{{ settings.turnstile_site_key }}"></div>
+      {% if settings.turnstile_active %}
+        {# Cloudflare Turnstile, managed mode. "interaction-only": nothing is shown
+           unless Cloudflare asks this visitor for a one-click check. The widget
+           adds the cf-turnstile-response field that the server verifies. #}
+        <div class="cf-turnstile co-turnstile" data-sitekey="{{ settings.turnstile_site_key }}"
+             data-appearance="interaction-only" data-language="{{ locale }}" data-size="flexible"></div>
+        <noscript><p class="co-banner">{{ t('form.turnstile_noscript', locale, email=contact_email) }}</p></noscript>
       {% endif %}
 
       <button type="submit" class="co-submit">{{ t('form.submit', locale) }} ♡</button>
     </form>
   </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/form.js?v={{ version }}" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v={{ version }}" defer></script>
+{% if settings.turnstile_active %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}{% endblock %}

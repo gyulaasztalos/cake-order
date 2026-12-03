@@ -31,6 +31,7 @@ app = FastAPI(
 Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 STATIC_DIR = Path(__file__).parent / "static"
+TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
@@ -39,16 +40,23 @@ def _build_csp() -> str:
     sha256 hash (not 'unsafe-inline'). When cookieless analytics (Umami) is
     configured, its origin — and only its origin — is added to
     script-src/connect-src so the external tracker loads and can POST events;
-    everything else stays self."""
+    everything else stays self. Turnstile, when active, likewise adds only its
+    own origin to script-src and frame-src."""
     script_parts = ["'self'", f"'{structured_data_csp_hash()}'"]
     connect_src = "'self'"
+    frame_src = ""
     if origin := settings.analytics_origin:
         script_parts.append(origin)
         connect_src = f"'self' {origin}"
+    if settings.turnstile_active:
+        # The Turnstile widget is a script that renders an iframe, both served
+        # from this one origin (Cloudflare's documented CSP requirement).
+        script_parts.append(TURNSTILE_ORIGIN)
+        frame_src = f"frame-src {TURNSTILE_ORIGIN}; "
     script_src = " ".join(script_parts)
     return (
         f"default-src 'self'; img-src 'self' data:; script-src {script_src}; "
-        f"connect-src {connect_src}; base-uri 'self'; form-action 'self'; "
+        f"connect-src {connect_src}; {frame_src}base-uri 'self'; form-action 'self'; "
         "frame-ancestors 'none'"
     )
 
