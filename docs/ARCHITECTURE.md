@@ -166,7 +166,11 @@ This app is **public and unauthenticated**, so defense is layered:
   - when analytics is configured, **only** the Umami origin is added to
     `script-src`/`connect-src`.
   Plus `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
-  HSTS is added at the TLS-terminating edge, not here.
+  HSTS is added outside the app: by Cloudflare's edge on the public site, and on
+  the LAN route by the `cake-order-headers` Traefik middleware (homelab-charts),
+  which also sets `X-Frame-Options: DENY`. That middleware deliberately sets no
+  CSP or Referrer-Policy — Traefik would overwrite the app's — so the CSP lives
+  only here.
 - **`/metrics` is 404'd on public hosts** (`PUBLIC_HOSTS`) so the tunnel can't
   expose Prometheus data; in-cluster scrapers reach it by service name.
 - **Bot defense**: honeypot + signed form token + Cloudflare Turnstile +
