@@ -123,6 +123,7 @@
                 {% if errors.get('description') %}aria-invalid="true"{% endif %}>{{ data.description if data else '' }}</textarea>
       {% if errors.get('description') %}<small class="co-error">{{ t(errors['description'], locale, max=settings.description_max) }}</small>
       {% else %}<small>{{ t('form.description_hint', locale, max=settings.description_max) }} <span id="chars"></span></small>{% endif %}
+      <small>{{ t('form.diet_hint', locale) }}</small>
 
       <label class="co-consent">
         <input type="checkbox" name="consent" value="true"

@@ -16,6 +16,10 @@ from markupsafe import Markup
 
 from app.config import settings
 
+# Towns in the JSON-LD. Structured data must match the visible text, so keep them
+# in step with the `fit.area.body` string (i18n.py) and templates/llms.txt.
+AREA_SERVED = ["Szentendre", "Budakalász", "Pomáz", "Leányfalu", "Dunakanyar"]
+
 
 def _build() -> str:
     """Deterministic JSON-LD for the bakery. Sorted keys + compact separators so
@@ -33,7 +37,7 @@ def _build() -> str:
         "email": settings.order_inbox,
         "image": f"{settings.base_url}/static/img/logo-256.png",
         "logo": f"{settings.base_url}/static/img/logo-256.png",
-        "areaServed": "Szentendre",
+        "areaServed": AREA_SERVED,
         "address": {
             "@type": "PostalAddress",
             "addressLocality": "Szentendre",
@@ -42,7 +46,7 @@ def _build() -> str:
         },
         "sameAs": ["https://www.facebook.com/anitatortaihu/"],
         "servesCuisine": ["Torta", "Sütemény", "Desszert"],
-        "priceRange": "$$",
+        "priceRange": "$$$",
     }
     return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 

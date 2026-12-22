@@ -51,6 +51,22 @@
     </div>
   </section>
 
+  {# Who it is for. Also what search engines and AI assistants match local
+     requests against, so keep it concrete (occasions, towns, notice). #}
+  <section class="co-section">
+    <h2 class="co-section-title">{{ t('fit.title', locale) }}</h2>
+    <div class="co-cards">
+      {% for key in ['occasion', 'diet', 'area', 'time'] %}
+        <div class="co-card-tile">
+          <h3>{{ t('fit.' ~ key ~ '.title', locale, days=settings.min_lead_days) }}</h3>
+          <p>{{ t('fit.' ~ key ~ '.body', locale) }}</p>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="co-center co-cards-note">{{ t('fit.price', locale) }}</p>
+    <p class="co-center"><a class="co-btn" href="/ajanlatkeres">{{ t('hero.cta', locale) }}</a></p>
+  </section>
+
   {% include "_lightbox.html" %}
 {% endblock %}
 {% block scripts %}<script src="/static/js/lightbox.js?v={{ version }}" defer></script>{% endblock %}

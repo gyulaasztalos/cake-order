@@ -12,6 +12,8 @@
   <link rel="alternate" hreflang="{{ code }}" href="{{ base_url }}{{ request.url.path }}?lang={{ code }}">
   {% endfor %}
   <link rel="alternate" hreflang="x-default" href="{{ base_url }}{{ request.url.path }}">
+  {# Site summary for LLMs (llmstxt.org). #}
+  <link rel="alternate" type="text/plain" title="LLM summary" href="{{ base_url }}/llms.txt">
   {# Open Graph / social preview — title + description reuse the page's blocks. #}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Anita Tortái">

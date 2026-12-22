@@ -51,7 +51,7 @@ app/
                      filters (date). Also the e-mail Jinja env.
   seo.py             JSON-LD business block + its CSP sha256 hash (shared).
   routers/orders.py  ALL public routes: pages, gallery, form POST, verify,
-                     robots/sitemap.
+                     robots/sitemap/llms.txt.
   services/
     orders.py        Validation, token lifecycle, verification state machine.
     security.py      HMAC-signed form token; salted hash for rate keys.
@@ -210,6 +210,14 @@ never a *rendelés*. When you add a user-facing string, add all three locales.
 - **SEO** — per-page `title`/`meta_desc` blocks (Hungarian keyword-targeted),
   `canonical` + `hreflang`, Open Graph, JSON-LD `Bakery`, and the
   `robots.txt`/`sitemap.xml` routes.
+- **Local search** — the homepage "who it is for" section (`fit.*` strings:
+  occasions, special diets, nearby towns, notice period, pricing), the contact page and the JSON-LD
+  `areaServed` (`seo.AREA_SERVED`) name the same towns; a test keeps them in step.
+- **LLM summary** — `/llms.txt` serves a Markdown document
+  ([`templates/llms.txt`](../app/templates/llms.txt)), linked from every page's
+  `<head>`. Option lists, limits and the bio come from `i18n.py`/`settings`; the
+  English prose around them is written in the template (not in the catalogs, as
+  its readers are machines). It may only state what the site itself says.
 
 ## 8. Analytics (Umami, optional)
 

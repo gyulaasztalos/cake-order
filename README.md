@@ -34,7 +34,7 @@ address on the submitted request.
   rows; a cookie-less analytics option (Umami).
 - **SEO**: per-page titles/descriptions, canonical + `hreflang`, Open Graph,
   JSON-LD `Bakery` (allow-listed by hash under a strict CSP), `sitemap.xml`,
-  `robots.txt`.
+  `robots.txt`, and a summary for LLMs at `/llms.txt`.
 
 ## Stack
 
@@ -138,6 +138,7 @@ request; the workflow releases that version instead of bumping the patch.
 | `/privacy`        | GET    | Privacy notice (GDPR)                               |
 | `/robots.txt`     | GET    | Crawl rules + sitemap pointer                       |
 | `/sitemap.xml`    | GET    | Sitemap with `hreflang` alternates                  |
+| `/llms.txt`       | GET    | Business + site summary for LLMs (Markdown)         |
 | `/healthz`        | GET    | Liveness (no deps)                                  |
 | `/readyz`         | GET    | Readiness (checks DB)                               |
 | `/metrics`        | GET    | Prometheus metrics (404'd on public hosts)          |

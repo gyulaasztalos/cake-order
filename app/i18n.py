@@ -92,6 +92,36 @@ HU: dict[str, str] = {
     "steps.3.body": "Szívvel-lélekkel elkészítem a te egyedi tortádat.",
     "steps.4.title": "Átvétel",
     "steps.4.body": "Átveszed a tortát, és jöhet az ünneplés!",
+    # who it is for: occasions, pickup area, notice (towns: keep seo.AREA_SERVED in step)
+    "fit.title": "Egyedi tortát keresel Szentendre környékén?",
+    "fit.occasion.title": "Minden alkalomra",
+    "fit.occasion.body": (
+        "Születésnapi torta, gyerektorta, formatorta, esküvői torta vagy desszert — "
+        "a te ötleted alapján, annyi szelettel, amennyire szükséged van."
+    ),
+    "fit.diet.title": "Speciális étrend",
+    # Never call a cake "gluten-free": cross-contamination can't be ruled out, and
+    # EU 828/2014 reserves the term for <= 20 mg/kg gluten in the food as sold.
+    "fit.diet.body": (
+        "Kérheted a tortát búzaliszt nélkül, laktózmentes tejtermékkel vagy más "
+        "étrendhez igazítva is. A keresztszennyeződést nem tudom kizárni, ezért "
+        "cöliákia vagy súlyos allergia esetén nem ajánlom."
+    ),
+    "fit.price": (
+        "Minden torta egyedi, ezért az ára is az: a mérettől, az ízektől és a "
+        "díszítéstől függ. Nem a legolcsóbb tortát készítem, hanem prémium "
+        "alapanyagokból, kézzel a tiédet."
+    ),
+    "fit.area.title": "Szentendrén és környékén",
+    "fit.area.body": (
+        "Budakalászról, Pomázról, Leányfaluról, a Dunakanyarból és Észak-Budáról is "
+        "könnyen eljöhetsz a tortádért."
+    ),
+    "fit.time.title": "Legalább {days} nappal előre",
+    "fit.time.body": (
+        "Ennyi idő kell, hogy nyugodtan egyeztessünk, és elkészítsem a tortádat. "
+        "Írj, amint megvan a dátum!"
+    ),
     # gallery
     "gallery.title": "Torták",
     "gallery.preview_title": "Néhány korábbi munkám",
@@ -179,7 +209,12 @@ HU: dict[str, str] = {
     "form.description": "Egyéb kérések / megjegyzés",
     "form.description_ph": "Írd le kérlek, mit képzeltél el…",
     "form.description_hint": (
-        "Alkalom, ízek, díszítés, felirat — minden ötlet érdekel! Legfeljebb {max} karakter."
+        "Alkalom, ízek, díszítés, felirat, speciális étrend — minden ötlet érdekel! "
+        "Legfeljebb {max} karakter."
+    ),
+    "form.diet_hint": (
+        "Speciális étrendnél elég, ha a tortára vonatkozó kérést írod meg, egészségügyi "
+        "adatot ne adj meg. A keresztszennyeződést nem tudom kizárni."
     ),
     "form.consent": "Elfogadom az {link}t.",
     "form.consent_link": "adatkezelési tájékoztató",
@@ -338,6 +373,33 @@ EN: dict[str, str] = {
     "steps.3.body": "I craft your unique cake with heart and soul.",
     "steps.4.title": "Pickup",
     "steps.4.body": "You pick up the cake — let the celebration begin!",
+    "fit.title": "Looking for a custom cake near Szentendre?",
+    "fit.occasion.title": "For every occasion",
+    "fit.occasion.body": (
+        "A birthday, kids', shaped or wedding cake, or desserts — made to your own "
+        "idea, with as many slices as you need."
+    ),
+    "fit.diet.title": "Special diets welcome",
+    "fit.diet.body": (
+        "I can make your cake without wheat flour, with lactose-free dairy or adapted "
+        "to another diet. I cannot rule out cross-contamination, so I don't recommend "
+        "it for coeliac disease or severe allergies."
+    ),
+    "fit.price": (
+        "Every cake is unique, and so is its price: it depends on the size, flavours "
+        "and decoration. I don't make the cheapest cake, I make yours: by hand, from "
+        "premium ingredients."
+    ),
+    "fit.area.title": "In and around Szentendre",
+    "fit.area.body": (
+        "Pickup is an easy trip from Budakalász, Pomáz, Leányfalu, the Danube "
+        "Bend or northern Buda."
+    ),
+    "fit.time.title": "At least {days} days ahead",
+    "fit.time.body": (
+        "That leaves enough time to agree on the details and make your cake. "
+        "Write as soon as you have a date!"
+    ),
     "gallery.title": "Cakes",
     "gallery.preview_title": "Some of my previous work",
     "gallery.all": "See all cakes",
@@ -419,7 +481,12 @@ EN: dict[str, str] = {
     "form.description": "Other requests / notes",
     "form.description_ph": "Please describe what you have in mind…",
     "form.description_hint": (
-        "Occasion, flavours, decoration, inscription — every idea helps! At most {max} characters."
+        "Occasion, flavours, decoration, inscription, special diet — every idea helps! "
+        "At most {max} characters."
+    ),
+    "form.diet_hint": (
+        "For a special diet, just describe what the cake needs; please don't include "
+        "health details. I cannot rule out cross-contamination."
     ),
     "form.consent": "I accept the {link}.",
     "form.consent_link": "privacy notice",
@@ -574,6 +641,33 @@ DE: dict[str, str] = {
     "steps.3.body": "Ich fertige Ihre einzigartige Torte mit Herz und Seele.",
     "steps.4.title": "Abholung",
     "steps.4.body": "Sie holen die Torte ab — die Feier kann beginnen!",
+    "fit.title": "Sie suchen eine individuelle Torte bei Szentendre?",
+    "fit.occasion.title": "Für jeden Anlass",
+    "fit.occasion.body": (
+        "Geburtstagstorte, Kindertorte, Motivtorte, Hochzeitstorte oder Desserts — "
+        "nach Ihrer Idee und mit so vielen Stücken, wie Sie brauchen."
+    ),
+    "fit.diet.title": "Auch für besondere Ernährung",
+    "fit.diet.body": (
+        "Ich mache Ihre Torte auch ohne Weizenmehl, mit laktosefreien Milchprodukten "
+        "oder für eine andere Ernährung. Kreuzkontamination kann ich nicht "
+        "ausschließen, daher nicht empfohlen bei Zöliakie oder schweren Allergien."
+    ),
+    "fit.price": (
+        "Jede Torte ist einzigartig, und so auch ihr Preis: Er hängt von Größe, "
+        "Geschmack und Dekoration ab. Ich mache nicht die billigste Torte, sondern "
+        "Ihre: von Hand, aus Premium-Zutaten."
+    ),
+    "fit.area.title": "In Szentendre und Umgebung",
+    "fit.area.body": (
+        "Auch aus Budakalász, Pomáz, Leányfalu, dem Donauknie und dem Norden von "
+        "Buda gut zu erreichen."
+    ),
+    "fit.time.title": "Mindestens {days} Tage im Voraus",
+    "fit.time.body": (
+        "So bleibt genug Zeit, die Details zu klären und Ihre Torte zu fertigen. "
+        "Schreiben Sie mir, sobald das Datum feststeht!"
+    ),
     "gallery.title": "Torten",
     "gallery.preview_title": "Einige meiner früheren Arbeiten",
     "gallery.all": "Alle Torten ansehen",
@@ -655,7 +749,12 @@ DE: dict[str, str] = {
     "form.description": "Weitere Wünsche / Anmerkungen",
     "form.description_ph": "Bitte beschreiben Sie Ihre Vorstellung…",
     "form.description_hint": (
-        "Anlass, Geschmack, Dekoration, Beschriftung — jede Idee hilft! Höchstens {max} Zeichen."
+        "Anlass, Geschmack, Dekoration, Beschriftung, besondere Ernährung — jede Idee hilft! "
+        "Höchstens {max} Zeichen."
+    ),
+    "form.diet_hint": (
+        "Bei besonderer Ernährung genügt, was für die Torte wichtig ist; bitte keine "
+        "Gesundheitsdaten angeben. Kreuzkontamination kann ich nicht ausschließen."
     ),
     "form.consent": "Ich akzeptiere die {link}.",
     "form.consent_link": "Datenschutzerklärung",

@@ -186,7 +186,7 @@ def privacy(request: Request) -> Response:
     return templates.TemplateResponse(request, "privacy.html", _ctx(request))
 
 
-# --- SEO: robots + sitemap ----------------------------------------------------
+# --- SEO: robots + sitemap + LLM summary --------------------------------------
 
 # Public, indexable pages (the token-bearing /verify URLs are deliberately out).
 _SITEMAP_PATHS = [
@@ -229,6 +229,24 @@ def sitemap() -> Response:
         'xmlns:xhtml="http://www.w3.org/1999/xhtml">' + "".join(entries) + "</urlset>"
     )
     return Response(xml, media_type="application/xml")
+
+
+# Business + site summary for LLMs, at the conventional path (llmstxt.org).
+# Markdown sent as text/plain, so browsers display it instead of downloading it.
+@router.get("/llms.txt", include_in_schema=False)
+def llm_summary(request: Request) -> Response:
+    return templates.TemplateResponse(
+        request,
+        "llms.txt",
+        _ctx(
+            request,
+            cake_types=CAKE_TYPES,
+            flavors=FLAVORS,
+            sponges=SPONGES,
+            portions_required_types=PORTIONS_REQUIRED_TYPES,
+        ),
+        media_type="text/plain",
+    )
 
 
 # --- offer request flow -------------------------------------------------------

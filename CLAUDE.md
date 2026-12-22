@@ -41,7 +41,8 @@ imports can be slow — be patient rather than assuming a hang.
 
 - All public routes live in [`app/routers/orders.py`](app/routers/orders.py):
   content pages, gallery, `POST /ajanlatkeres` (submit), `GET /verify/{token}`,
-  `robots.txt`/`sitemap.xml`.
+  `robots.txt`/`sitemap.xml`, and the LLM summary (`/llms.txt`,
+  template of the same name: update it when the business facts or public pages change).
 - Business logic is in `app/services/` (`orders`, `security`, `ratelimit`,
   `mailer`, `backend`), config in [`app/config.py`](app/config.py), strings in
   [`app/i18n.py`](app/i18n.py), Jinja wiring + globals in
@@ -64,6 +65,10 @@ imports can be slow — be patient rather than assuming a hang.
 - **Every user-facing string goes through `t()`** with all three locales
   (`hu`/`en`/`de`) added. Hungarian voice is informal (*tegeződés*); customers
   send an *ajánlatkérés*, never a *rendelés*.
+- **Never claim a cake is "gluten-free" / *gluténmentes***: cross-contamination
+  can't be ruled out and the term is regulated (EU 828/2014). Say *búzaliszt nélkül*
+  and keep the coeliac/severe-allergy warning (`fit.diet.body`, `form.diet_hint`,
+  `llms.txt`); `tests/test_seo.py` checks it.
 - **This app owns the form's choice lists** (`CAKE_TYPES`, `FLAVORS`, `SPONGES` in
   `i18n.py`): a tuple of **slugs** + `form.<field>.<slug>` labels in all three
   catalogs. Slugs are what `ORDERS` stores, and `validate()` **drops anything
