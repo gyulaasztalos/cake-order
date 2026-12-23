@@ -126,10 +126,14 @@ Ordered, fail-safe steps:
    unreachable, 5xx, bad secret) **fails open** and logs, so a Cloudflare outage
    can't stop quote requests — the other layers still apply. Runs before the
    rate limits so a failed challenge spends no budget.
-5. **Rate limits** (per IP, then per e-mail). The recorded events are
+5. **E-mail domain check** (`domain_takes_mail`): an MX lookup that rejects the
+   address only if its domain doesn't exist or declares a null MX. "No records" and
+   DNS failures pass, because the cluster's Pi-hole answers like that for real mail
+   domains on a blocklist.
+6. **Rate limits** (per IP, then per e-mail). The recorded events are
    **committed immediately** — a later mailer rollback must not erase them, or
    the counters could never trip during an SMTP outage.
-6. **Persist pending + send verification e-mail**. `create_or_refresh_pending`
+7. **Persist pending + send verification e-mail**. `create_or_refresh_pending`
    refreshes the existing pending row for an e-mail (new token) instead of
    piling up duplicates; a concurrent double submit ends up refreshing too. If the
    mail send fails, the transaction is rolled back and the form re-renders with a

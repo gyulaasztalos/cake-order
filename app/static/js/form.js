@@ -52,3 +52,11 @@
     last = event.timeStamp;
   });
 })();
+
+// Back button: the browser may restore the page exactly as it was left, including
+// a Turnstile token that is already used up, and the next submit would be refused.
+// Ask for a fresh one. (Sending the page as "no-store" would avoid this without JS,
+// but the visitor would lose everything typed into the form.)
+window.addEventListener("pageshow", function (event) {
+  if (event.persisted && window.turnstile) window.turnstile.reset();
+});

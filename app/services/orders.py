@@ -14,6 +14,8 @@ import secrets
 from dataclasses import dataclass, field
 from zoneinfo import ZoneInfo
 
+import dns.exception
+import dns.resolver
 from email_validator import EmailNotValidError, validate_email
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -30,6 +32,8 @@ _PHONE_RE = re.compile(r"^[0-9+\-/() ]{6,32}$")
 # name reaches an e-mail Subject header, and EmailMessage refuses a value with any
 # of these line breaks — reject at the edge.
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+_DNS_TIMEOUT = 3.0  # seconds, for the whole lookup
 
 # Lead-time is a human deadline, so anchor it to the chef's wall clock, not the
 # container's UTC — otherwise a submit just after Budapest midnight is off by a day.
@@ -129,6 +133,24 @@ def validate(
     if not consent:
         data.errors["consent"] = "error.consent_required"
     return data
+
+
+def domain_takes_mail(email: str) -> bool:
+    """False only if DNS proves that the address can't work: its domain doesn't
+    exist (gmail.con) or declares that it takes no mail (a null MX, RFC 7505).
+
+    Everything else passes, on purpose. A domain without records is not proof: the
+    cluster resolves through Pi-hole, which answers that way for a real mail domain
+    on a blocklist (digikabel.hu was one). A DNS failure must not stop requests
+    either; a wrong address then simply bounces.
+    """
+    try:
+        answer = dns.resolver.resolve(email.rsplit("@", 1)[-1], "MX", lifetime=_DNS_TIMEOUT)
+    except dns.resolver.NXDOMAIN:
+        return False
+    except dns.exception.DNSException:
+        return True
+    return any(str(record.exchange) != "." for record in answer)
 
 
 def _new_token() -> tuple[str, str]:
