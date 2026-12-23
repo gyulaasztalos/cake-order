@@ -9,8 +9,11 @@ from app.config import settings
 from app.main import app
 
 
-@pytest.mark.parametrize("locale", ["hu", "en", "de"])
-def test_notice_states_retention_and_service_providers(monkeypatch, locale):
+@pytest.mark.parametrize(
+    ("locale", "providers"),
+    [("hu", "szolgáltatót"), ("en", "outside"), ("de", "externe Dienstleister")],
+)
+def test_notice_states_retention_and_service_providers(monkeypatch, locale, providers):
     monkeypatch.setattr(settings, "enabled_locales", ("hu", "en", "de"))
     monkeypatch.setattr(settings, "pending_retention_hours", 51)
     monkeypatch.setattr(settings, "confirmed_retention_days", 37)
@@ -19,6 +22,5 @@ def test_notice_states_retention_and_service_providers(monkeypatch, locale):
     # The configured retention, not a number typed into the template.
     assert "51" in html
     assert "37" in html
-    # Form data passes through Cloudflare; the mailbox is on iCloud.
-    assert "Cloudflare, Inc." in html
-    assert "iCloud Mail" in html
+    # Outside providers carry the traffic and the mail: say so, without naming them.
+    assert providers in html
