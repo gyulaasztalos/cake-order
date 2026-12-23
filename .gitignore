@@ -6,6 +6,7 @@ NOTES.md
 # --- the photos come from a mounted volume, not from the image (PLANNING §r3).
 app/static/img/gallery/cakes/*
 app/static/img/gallery/desserts/*
+app/static/img/gallery/hero/*
 !app/static/img/gallery/cakes/.gitkeep
 !app/static/img/gallery/desserts/.gitkeep
 

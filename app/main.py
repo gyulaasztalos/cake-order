@@ -8,6 +8,7 @@ templates must never use inline <script> or on* attributes.
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
@@ -23,6 +24,11 @@ from app.db import engine
 from app.i18n import resolve_locale
 from app.routers import orders as orders_router
 from app.seo import structured_data_csp_hash
+
+# uvicorn configures only its own loggers; without this the app's INFO messages
+# (Turnstile rejections, honeypot hits, forwarded orders) are dropped.
+logging.basicConfig(format="%(levelname)s: %(name)s: %(message)s")
+logging.getLogger("app").setLevel(logging.INFO)
 
 app = FastAPI(
     title="cake-order", version=__version__, docs_url=None, redoc_url=None, openapi_url=None
@@ -83,7 +89,7 @@ def _safe_redirect_path(raw_path: str) -> str:
 async def security_headers(request: Request, call_next) -> Response:
     # /metrics is ops-only: reachable in-cluster (Prometheus, internal Traefik)
     # but 404 on any public host so the tunnel doesn't expose it.
-    host = request.headers.get("host", "").split(":", 1)[0].lower()
+    host = request.headers.get("host", "").split(":", 1)[0].rstrip(".").lower()
     if request.url.path == "/metrics" and host in settings.public_hosts:
         response: Response = JSONResponse({"detail": "Not Found"}, status_code=404)
     # ?lang=xx on any GET page → persist the choice, redirect to a clean URL.

@@ -14,3 +14,6 @@ NOTES.md
 tests
 app/static/img/gallery/cakes
 app/static/img/gallery/desserts
+app/static/img/gallery/hero
+.env
+*.env

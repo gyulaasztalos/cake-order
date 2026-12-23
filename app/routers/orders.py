@@ -332,7 +332,11 @@ def submit_offer(
     within_budget = ratelimit.allow(
         session, ratelimit.KIND_ORDER_IP, ip, settings.rate_max_per_ip
     ) and ratelimit.allow(
-        session, ratelimit.KIND_ORDER_EMAIL, data.email, settings.rate_max_per_email
+        # Lower-cased: Eva@ and eva@ reach the same mailbox, so they share a budget.
+        session,
+        ratelimit.KIND_ORDER_EMAIL,
+        data.email.lower(),
+        settings.rate_max_per_email,
     )
     session.commit()
     if not within_budget:
@@ -346,6 +350,9 @@ def submit_offer(
         logger.exception("verification e-mail failed")
         session.rollback()
         return form_page(data=data, banner="error.send_failed", status_code=502)
+    # Commit before telling the visitor it worked: get_session() only commits after
+    # the response has gone out.
+    session.commit()
 
     return submitted_page(order.email)
 
@@ -386,6 +393,9 @@ def verify(request: Request, token: str, session: Session = Depends(get_session)
     orders.mark_confirmed(order)
     if offer_id is not None:
         backend.mark_forwarded(order)
+    # The chef has it: make that durable (and release the row lock) before the
+    # best-effort mail below and before the success page.
+    session.commit()
 
     # Best-effort: customer confirmation.
     try:

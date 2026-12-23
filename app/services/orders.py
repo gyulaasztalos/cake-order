@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 from email_validator import EmailNotValidError, validate_email
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -25,9 +26,10 @@ from app.models import Order
 # Permissive on purpose: digits, spaces, +, -, /, parentheses. It is a contact
 # convenience, not an identifier.
 _PHONE_RE = re.compile(r"^[0-9+\-/() ]{6,32}$")
-# Any C0/C1 control char (incl. CR/LF). The name reaches an e-mail Subject
-# header, so a newline would break header construction — reject at the edge.
-_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+# Any C0/C1 control char (incl. CR/LF) or Unicode line/paragraph separator. The
+# name reaches an e-mail Subject header, and EmailMessage refuses a value with any
+# of these line breaks — reject at the edge.
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 
 # Lead-time is a human deadline, so anchor it to the chef's wall clock, not the
 # container's UTC — otherwise a submit just after Budapest midnight is off by a day.
@@ -79,7 +81,9 @@ def validate(
         # Optional; anything outside the fixed list (tampering) is dropped.
         sponge=sponge.strip() if sponge.strip() in SPONGES else "",
         flavor=flavor.strip() if flavor.strip() in FLAVORS else "",
-        description=description.strip(),
+        # Browsers send line breaks as CRLF but count them as one character for
+        # maxlength; PostgreSQL text can't hold NUL.
+        description=description.replace("\r\n", "\n").replace("\x00", "").strip(),
         consent=consent,
     )
     if not data.name or _CONTROL_RE.search(data.name):
@@ -139,43 +143,44 @@ def create_or_refresh_pending(session: Session, data: OrderInput, locale: str) -
     raw, digest = _new_token()
     expires = now + dt.timedelta(hours=settings.token_ttl_hours)
 
-    # .first() (not scalar_one_or_none): a rare concurrent double-submit can
-    # briefly leave two pending rows for one e-mail (the partial unique index in
-    # migration 0004 blocks the durable case) — refresh the oldest rather than
-    # crashing every future submit with MultipleResultsFound.
-    order = session.scalars(
-        select(Order).where(Order.email == data.email, Order.status == "pending").order_by(Order.id)
-    ).first()
+    values: dict[str, object] = {
+        "name": data.name,
+        "phone": data.phone or None,
+        "due_date": data.due_date,
+        "cake_type": data.cake_type,
+        "sponge": data.sponge or None,
+        "flavor": data.flavor or None,
+        "portions": data.portions,
+        "description": data.description,
+        "locale": locale,
+        "consent_at": now,
+        "token_hash": digest,
+        "token_expires_at": expires,
+    }
+
+    # FOR UPDATE: if the customer is confirming the old link right now, wait for
+    # that to finish. The row is then no longer pending, so this request becomes a
+    # new row; without the lock it would overwrite the confirmed one and be lost.
+    pending = (
+        select(Order)
+        .where(Order.email == data.email, Order.status == "pending")
+        .order_by(Order.id)
+        .with_for_update()
+    )
+    order = session.scalars(pending).first()
     if order is None:
-        order = Order(
-            name=data.name,
-            email=data.email,
-            phone=data.phone or None,
-            due_date=data.due_date,
-            cake_type=data.cake_type,
-            sponge=data.sponge or None,
-            flavor=data.flavor or None,
-            portions=data.portions,
-            description=data.description,
-            locale=locale,
-            consent_at=now,
-            token_hash=digest,
-            token_expires_at=expires,
-        )
-        session.add(order)
-    else:
-        order.name = data.name
-        order.phone = data.phone or None
-        order.due_date = data.due_date  # type: ignore[assignment]
-        order.cake_type = data.cake_type
-        order.sponge = data.sponge or None
-        order.flavor = data.flavor or None
-        order.portions = data.portions
-        order.description = data.description
-        order.locale = locale
-        order.consent_at = now
-        order.token_hash = digest
-        order.token_expires_at = expires
+        order = Order(email=data.email, **values)
+        try:
+            with session.begin_nested():
+                session.add(order)
+            return order, raw
+        except IntegrityError:
+            # A concurrent submit (double-click) inserted the pending row first and
+            # uq_orders_pending_email refused ours: refresh that row instead.
+            order = session.scalars(pending).one()
+
+    for column, value in values.items():
+        setattr(order, column, value)
     session.flush()
     return order, raw
 

@@ -37,6 +37,8 @@ engine = create_engine(
     pool_size=5,
     max_overflow=5,
     future=True,
+    # Keep customer data (bound parameters) out of error messages, so out of the logs.
+    hide_parameters=True,
 )
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False, class_=Session)

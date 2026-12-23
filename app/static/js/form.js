@@ -35,3 +35,20 @@
   type.addEventListener("change", sync);
   sync();
 })();
+
+// Ignore the second click of a double-click on the submit button: it would send
+// a second verification e-mail and invalidate the link in the first one.
+// Progressive enhancement only — the server copes with a double submit too.
+(function () {
+  "use strict";
+  var form = document.querySelector(".co-form-card form");
+  if (!form) return;
+  var last = -Infinity;
+  form.addEventListener("submit", function (event) {
+    if (event.timeStamp - last < 3000) {
+      event.preventDefault();
+      return;
+    }
+    last = event.timeStamp;
+  });
+})();

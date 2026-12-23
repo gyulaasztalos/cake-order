@@ -20,6 +20,10 @@ from app.i18n import t
 from app.models import Order
 from app.templating import email_env
 
+# Per socket operation. smtplib waits forever by default, and a stalled mail server
+# would then hold the request thread, its DB connection and the row lock with it.
+_TIMEOUT = 15.0
+
 
 class MailerError(Exception):
     """Sending failed; the caller chooses the user-facing consequence."""
@@ -35,7 +39,7 @@ def _build(to_addr: str, subject: str, text: str, html: str, reply_to: str | Non
     msg["To"] = to_addr
     msg["Subject"] = subject
     msg["Date"] = formatdate(localtime=True)
-    msg["Message-ID"] = make_msgid()
+    msg["Message-ID"] = make_msgid(domain=settings.mail_from.rsplit("@", 1)[-1])
     if reply_to:
         msg["Reply-To"] = reply_to
     msg.set_content(text)
@@ -47,11 +51,14 @@ def _send(msg: EmailMessage) -> None:
     try:
         if settings.smtp_security == "tls":
             with smtplib.SMTP_SSL(
-                settings.smtp_host, settings.smtp_port, context=ssl.create_default_context()
+                settings.smtp_host,
+                settings.smtp_port,
+                timeout=_TIMEOUT,
+                context=ssl.create_default_context(),
             ) as smtp:
                 _login_and_send(smtp, msg)
         else:
-            with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as smtp:
+            with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=_TIMEOUT) as smtp:
                 if settings.smtp_security == "starttls":
                     smtp.starttls(context=ssl.create_default_context())
                 _login_and_send(smtp, msg)

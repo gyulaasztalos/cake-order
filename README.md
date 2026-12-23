@@ -38,7 +38,7 @@ address on the submitted request.
 
 ## Stack
 
-FastAPI · SQLAlchemy 2.0 · Alembic · Jinja + a little HTMX · Pico.css ·
+FastAPI · SQLAlchemy 2.0 · Alembic · Jinja + a little vanilla JS · Pico.css ·
 PostgreSQL · Python 3.14. Packaged with **uv**, built as a multi-arch
 (amd64 + arm64) Docker image, deployed to a k3s HomeLab via **ArgoCD** GitOps,
 and exposed publicly through a **Cloudflare Tunnel** (no open ports).
@@ -80,7 +80,7 @@ If you change dependencies in `pyproject.toml`, regenerate and commit the lock:
 ## Gallery photos
 
 Photos are **never committed** (this repo is public) — `.gitignore` keeps
-`app/static/img/gallery/{cakes,desserts}/` empty except a `.gitkeep`. The pages
+`app/static/img/gallery/{cakes,desserts,hero}/` out of git. The pages
 auto-list whatever JPG/PNG/WebP files are present, newest first.
 
 - **Locally**: drop photos into those folders; the grid falls back to the

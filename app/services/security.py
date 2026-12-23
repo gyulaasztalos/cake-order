@@ -31,7 +31,8 @@ def check_form_token(value: str | None) -> bool:
     if not value or "." not in value:
         return False
     ts, sig = value.split(".", 1)
-    if not hmac.compare_digest(sig, _sig(ts)):
+    # Bytes, because compare_digest raises TypeError on a non-ASCII str.
+    if not hmac.compare_digest(sig.encode(), _sig(ts).encode()):
         return False
     try:
         age = time.time() - int(ts)

@@ -23,8 +23,14 @@ KIND_ORDER_EMAIL = "order_email"
 
 
 def allow(session: Session, kind: str, raw_key: str, budget: int) -> bool:
-    """True (and records the event) if `raw_key` is within its budget."""
+    """True (and records the event) if `raw_key` is within its budget.
+
+    The advisory lock makes count-then-insert atomic per key: parallel requests
+    queue up here instead of all reading the same count. It is released when the
+    caller commits, so commit soon after.
+    """
     key = hash_value(raw_key)
+    session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"{kind}:{key}", 0))))
     window_start = dt.datetime.now(dt.UTC) - dt.timedelta(minutes=settings.rate_window_minutes)
     count = session.execute(
         select(func.count())

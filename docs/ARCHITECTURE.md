@@ -62,7 +62,7 @@ app/
   templates/         Jinja pages + email/ subfolder (html + txt parts).
   static/            Pico.css + app.css, fonts, icons, gallery dirs, JS
                      (form.js, lightbox.js).
-migrations/          Alembic (0001–0004).
+migrations/          Alembic (0001–0005).
 tests/               pytest; DB-backed tests skip without DATABASE_URL.
 ```
 
@@ -131,8 +131,9 @@ Ordered, fail-safe steps:
    the counters could never trip during an SMTP outage.
 6. **Persist pending + send verification e-mail**. `create_or_refresh_pending`
    refreshes the existing pending row for an e-mail (new token) instead of
-   piling up duplicates. If the mail send fails, the transaction is rolled back
-   and the form re-renders with a banner.
+   piling up duplicates; a concurrent double submit ends up refreshing too. If the
+   mail send fails, the transaction is rolled back and the form re-renders with a
+   banner. Otherwise it is committed **before** the success page is returned.
 
 ### 4.2 Verify (`GET /verify/{token}`)
 
@@ -148,7 +149,8 @@ On `ok`, in this deliberate order:
 2. **Chef e-mail is the primary delivery** — the order is marked `confirmed`
    only if the chef mail sends; otherwise roll back and show a retry page.
 3. If forwarding returned an offer id, mark the order `forwarded`.
-4. **Customer confirmation** e-mail — best-effort.
+4. **Commit**, which also releases the row lock.
+5. **Customer confirmation** e-mail — best-effort.
 
 > Design tradeoff: a rare retry after a chef-mail failure could create a second
 > cake-pricing draft (the intake POST is not idempotent). Accepted — the chef
@@ -255,7 +257,8 @@ own Postgres; the privacy page copy switches to describe it. See the ArgoCD
 - **Commit-before-redirect / commit-before-ack.** DB durability must precede any
   externally observable success (a 303 redirect, or the intake 201). See the
   rate-event commit and the verify flow.
-- **`get_session()`** commits in its post-yield teardown; where a later step must
+- **`get_session()`** commits in its post-yield teardown, which FastAPI runs *after*
+  the response has been sent; where a later step must
   see the write (or an external party is told it succeeded), commit explicitly.
 - **CI parity.** `.github/workflows/ci.yml` must stay equivalent to cake-pricing's
   (Postgres service + `alembic upgrade head` so DB tests actually run).
