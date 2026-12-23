@@ -23,8 +23,10 @@ from app.i18n import (
     PORTIONS_REQUIRED_TYPES,
     SPONGES,
     enabled_locale_names,
+    enabled_locales,
     resolve_locale,
 )
+from app.seo import PUBLIC_PATHS, alternates, page_url
 from app.services import backend, mailer, orders, ratelimit, turnstile
 from app.services.security import check_form_token, issue_form_token
 from app.templating import templates
@@ -118,7 +120,8 @@ def _hero_image() -> str | None:
 
 
 def _locale(request: Request) -> str:
-    return resolve_locale(request.cookies.get("lang"))
+    # ?lang= wins over the cookie, so its pages work without one (crawlers).
+    return resolve_locale(request.query_params.get("lang") or request.cookies.get("lang"))
 
 
 def _ctx(request: Request, **extra: object) -> dict[str, object]:
@@ -188,17 +191,6 @@ def privacy(request: Request) -> Response:
 
 # --- SEO: robots + sitemap + LLM summary --------------------------------------
 
-# Public, indexable pages (the token-bearing /verify URLs are deliberately out).
-_SITEMAP_PATHS = [
-    "/",
-    "/tortak",
-    "/desszertek",
-    "/rolam",
-    "/kapcsolat",
-    "/ajanlatkeres",
-    "/privacy",
-]
-
 
 @router.get("/robots.txt", include_in_schema=False)
 def robots() -> Response:
@@ -210,19 +202,17 @@ def robots() -> Response:
 
 @router.get("/sitemap.xml", include_in_schema=False)
 def sitemap() -> Response:
-    # One <url> per public page, each with hreflang alternates for the ?lang=
-    # variants so search engines serve the right language.
-    locales = list(enabled_locale_names())
+    # One <url> per public page and language; each lists all the languages of that
+    # page (itself included) so search engines serve the right one.
     entries: list[str] = []
-    for path in _SITEMAP_PATHS:
-        loc = f"{settings.base_url}{path}"
+    for path in PUBLIC_PATHS:
         alts = "".join(
-            f'<xhtml:link rel="alternate" hreflang="{code}" '
-            f'href="{settings.base_url}{path}?lang={code}"/>'
-            for code in locales
+            f'<xhtml:link rel="alternate" hreflang="{hreflang}" href="{url}"/>'
+            for hreflang, url in alternates(path)
         )
-        alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{loc}"/>'
-        entries.append(f"<url><loc>{loc}</loc>{alts}</url>")
+        entries.extend(
+            f"<url><loc>{page_url(path, code)}</loc>{alts}</url>" for code in enabled_locales()
+        )
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '

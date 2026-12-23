@@ -1,6 +1,6 @@
-"""SEO helpers: the JSON-LD structured-data block for the business.
+"""SEO helpers: page URLs per language, and the JSON-LD block for the business.
 
-The exact serialized string is shared with the CSP builder (main.py) so the
+The exact serialized JSON-LD is shared with the CSP builder (main.py) so the
 inline `<script type="application/ld+json">` can be allow-listed by its sha256
 hash instead of loosening the policy with 'unsafe-inline'. Keep the string
 construction deterministic (sorted keys) so the hash is stable across restarts.
@@ -15,10 +15,37 @@ import json
 from markupsafe import Markup
 
 from app.config import settings
+from app.i18n import enabled_locales
+
+# Public, indexable pages (the token-bearing /verify URLs are deliberately out).
+# Only these are served under ?lang=, listed in the sitemap and given a canonical.
+PUBLIC_PATHS = (
+    "/",
+    "/tortak",
+    "/desszertek",
+    "/rolam",
+    "/kapcsolat",
+    "/ajanlatkeres",
+    "/privacy",
+)
 
 # Towns in the JSON-LD. Structured data must match the visible text, so keep them
 # in step with the `fit.area.body` string (i18n.py) and templates/llms.txt.
 AREA_SERVED = ["Szentendre", "Budakalász", "Pomáz", "Leányfalu", "Dunakanyar"]
+
+
+def page_url(path: str, locale: str) -> str:
+    """The one indexable URL of a page in a language: the clean path for the
+    default locale, `?lang=xx` for the others. Canonical, hreflang and the sitemap
+    must all use this; search engines ignore alternates that disagree."""
+    query = "" if locale == settings.default_locale else f"?lang={locale}"
+    return f"{settings.base_url}{path}{query}"
+
+
+def alternates(path: str) -> list[tuple[str, str]]:
+    """(hreflang, URL) for every language of a page, plus x-default."""
+    urls = [(code, page_url(path, code)) for code in enabled_locales()]
+    return [*urls, ("x-default", page_url(path, settings.default_locale))]
 
 
 def _build() -> str:

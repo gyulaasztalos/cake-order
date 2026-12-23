@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ t('app.title', locale) }}{% endblock %}</title>
   <meta name="description" content="{% block meta_desc %}{{ t('seo.default.desc', locale) }}{% endblock %}">
-  {# Canonical + hreflang so search engines index one URL per page and know the
-     language variants (chosen via the ?lang= switch, persisted in a cookie). #}
-  <link rel="canonical" href="{{ base_url }}{{ request.url.path }}">
-  {% for code in locales %}
-  <link rel="alternate" hreflang="{{ code }}" href="{{ base_url }}{{ request.url.path }}?lang={{ code }}">
+  {# Canonical + hreflang: one indexable URL per page AND language, each naming
+     itself as canonical (see seo.page_url). Not on /verify, which isn't indexed. #}
+  {% if request.url.path in public_paths %}
+  <link rel="canonical" href="{{ page_url(request.url.path, locale) }}">
+  {% for hreflang, url in alternates(request.url.path) %}
+  <link rel="alternate" hreflang="{{ hreflang }}" href="{{ url }}">
   {% endfor %}
-  <link rel="alternate" hreflang="x-default" href="{{ base_url }}{{ request.url.path }}">
+  <meta property="og:url" content="{{ page_url(request.url.path, locale) }}">
+  {% endif %}
   {# Site summary for LLMs (llmstxt.org). #}
   <link rel="alternate" type="text/plain" title="LLM summary" href="{{ base_url }}/llms.txt">
   {# Open Graph / social preview — title + description reuse the page's blocks. #}
@@ -19,7 +21,6 @@
   <meta property="og:site_name" content="Anita Tortái">
   <meta property="og:title" content="{{ self.title() }}">
   <meta property="og:description" content="{{ self.meta_desc() }}">
-  <meta property="og:url" content="{{ base_url }}{{ request.url.path }}">
   <meta property="og:image" content="{{ base_url }}/static/img/logo-256.png">
   <meta property="og:locale" content="{{ og_locale.get(locale, 'hu_HU') }}">
   <meta name="twitter:card" content="summary">

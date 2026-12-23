@@ -137,14 +137,17 @@ request; the workflow releases that version instead of bumping the patch.
 | `/verify/{token}` | GET    | E-mail verification → forward + chef/customer mail  |
 | `/privacy`        | GET    | Privacy notice (GDPR)                               |
 | `/robots.txt`     | GET    | Crawl rules + sitemap pointer                       |
-| `/sitemap.xml`    | GET    | Sitemap with `hreflang` alternates                  |
+| `/sitemap.xml`    | GET    | Sitemap: each page × language, with `hreflang`      |
 | `/llms.txt`       | GET    | Business + site summary for LLMs (Markdown)         |
 | `/healthz`        | GET    | Liveness (no deps)                                  |
 | `/readyz`         | GET    | Readiness (checks DB)                               |
 | `/metrics`        | GET    | Prometheus metrics (404'd on public hosts)          |
 
-`?lang=hu|en|de` on any GET page persists the language in a cookie and redirects
-to the clean URL.
+Each language of a public page has its own indexable URL: the clean path for the
+default locale (Hungarian), `?lang=en` (or another enabled locale) for the others.
+Opening one also persists the choice in a cookie, which the clean paths then follow.
+`?lang=` with the default, a disabled or an unknown locale, or on any other GET path
+(e.g. `/verify/…`), redirects to the clean URL.
 
 ## Configuration
 

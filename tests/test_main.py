@@ -1,7 +1,8 @@
-"""Middleware: open-redirect guard on lang switch + /metrics host gate."""
+"""Middleware: ?lang= handling, its open-redirect guard + /metrics host gate."""
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
@@ -20,10 +21,37 @@ def test_safe_redirect_path_blocks_open_redirects():
     assert _safe_redirect_path("/") == "/"
 
 
-def test_lang_switch_keeps_normal_path():
-    r = client.get("/rolam?lang=en", follow_redirects=False)
+def test_lang_switch_serves_the_language_and_persists_it():
+    visitor = TestClient(app)
+    r = visitor.get("/rolam?lang=en", follow_redirects=False)
+    assert r.status_code == 200
+    assert '<html lang="en"' in r.text
+    assert "Content-Security-Policy" in r.headers
+    # The clean internal links keep the choice...
+    assert '<html lang="en"' in visitor.get("/tortak").text
+    # ...?lang= wins over the cookie, and switching back lands on the clean URL.
+    r = visitor.get("/rolam?lang=hu", follow_redirects=False)
     assert r.status_code == 303
     assert r.headers["location"] == "/rolam"
+    assert '<html lang="hu"' in visitor.get("/rolam").text
+
+
+@pytest.mark.parametrize("lang", ["de", "xx", "", "<script>"])
+def test_unavailable_lang_goes_to_clean_path_and_keeps_the_choice(monkeypatch, lang):
+    monkeypatch.setattr(settings, "enabled_locales", ("hu", "en"))
+    r = TestClient(app).get("/rolam", params={"lang": lang}, follow_redirects=False)
+    assert r.status_code == 303
+    assert r.headers["location"] == "/rolam"
+    assert "set-cookie" not in r.headers
+
+
+@pytest.mark.parametrize("path", ["/verify/some-token", "/llms.txt", "/nope"])
+def test_lang_on_other_paths_redirects_to_clean_path(path):
+    # Notably /verify: it must not run (and confirm the order) for this request.
+    r = TestClient(app).get(f"{path}?lang=en", follow_redirects=False)
+    assert r.status_code == 303
+    assert r.headers["location"] == path
+    assert r.cookies["lang"] == "en"
 
 
 def test_metrics_blocked_on_public_hosts(monkeypatch):
