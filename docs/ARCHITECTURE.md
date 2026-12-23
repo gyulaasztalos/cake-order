@@ -180,8 +180,8 @@ This app is **public and unauthenticated**, so defense is layered:
   `https://challenges.cloudflare.com` to `script-src` and `frame-src` — that
   origin only — and the privacy page discloses it (hu/en/de).
 - **Data minimization**: token hash only; salted-hash rate keys; retention purge.
-- **No open redirect**: the `?lang=` handler collapses anything that isn't a
-  single-leading-slash path to `/`.
+- **No open redirect**: where the `?lang=` handler redirects (§6), it collapses
+  anything that isn't a single-leading-slash path to `/`.
 - **Header-injection guard**: control chars rejected in the name field.
 
 When adding a feature, keep the CSP strict: put JS in an **external file** under
@@ -197,6 +197,22 @@ locale)` falls back to the key itself (visible in dev) then to Hungarian. Only
 the chef speaks first person. Customers submit an *ajánlatkérés* (offer request),
 never a *rendelés*. When you add a user-facing string, add all three locales.
 
+**Language URLs.** Crawlers keep no cookies, so every language of a public page
+(`seo.PUBLIC_PATHS`) needs a URL of its own that answers 200. `seo.page_url()`
+defines it, and canonical, `og:url`, `hreflang` and the sitemap all use it. The
+`security_headers` middleware handles `?lang=` on GET requests:
+
+| Request                                    | Answer             | `lang` cookie |
+|--------------------------------------------|--------------------|---------------|
+| public page, enabled non-default locale    | 200 in that locale | set           |
+| any path, default locale                   | 303 to clean path  | set           |
+| any path, disabled or unknown locale       | 303 to clean path  | unchanged     |
+| other path (`/verify/{token}`, `/llms.txt`), enabled locale | 303 to clean path | set |
+
+`_locale()` prefers `?lang=` over the cookie. On a clean path a returning visitor
+still gets the language in their cookie, with that language's canonical. The verify
+pages use the order's own locale and carry no canonical or `hreflang`.
+
 ## 7. Gallery, hero, SEO (recent additions)
 
 - **Gallery** — `_gallery(kind)` returns `Photo(thumb, full, placeholder)`
@@ -210,8 +226,8 @@ never a *rendelés*. When you add a user-facing string, add all three locales.
 - **Lightbox** — [`static/js/lightbox.js`](../app/static/js/lightbox.js):
   prev/next, keyboard (←/→/Esc), focus restore, backdrop-click close.
 - **SEO** — per-page `title`/`meta_desc` blocks (Hungarian keyword-targeted),
-  `canonical` + `hreflang`, Open Graph, JSON-LD `Bakery`, and the
-  `robots.txt`/`sitemap.xml` routes.
+  self-referencing `canonical` + `hreflang` per language (§6), Open Graph,
+  JSON-LD `Bakery`, and the `robots.txt`/`sitemap.xml` routes.
 - **Local search** — the homepage "who it is for" section (`fit.*` strings:
   occasions, special diets, nearby towns, notice period, pricing), the contact page and the JSON-LD
   `areaServed` (`seo.AREA_SERVED`) name the same towns; a test keeps them in step.

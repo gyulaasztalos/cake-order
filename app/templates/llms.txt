@@ -102,7 +102,7 @@ Exact prices, a detailed allergen list, delivery, opening hours, a street addres
 
 ## Pages
 
-Pages are in {{ language[default_locale] }} by default. The language switch (`?lang=` followed by {{ locales | join(' or ') }}) is remembered in a cookie.
+Pages are in {{ language[default_locale] }} by default. {% for code in locales if code != default_locale %}Add `?lang={{ code }}` to a page address for the {{ language[code] }} version. {% endfor %}The choice is remembered in a cookie.
 
 - [Home]({{ base_url }}/): introduction, recent work and how it works
 - [Cakes]({{ base_url }}/tortak): photo gallery of previous cakes

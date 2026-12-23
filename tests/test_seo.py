@@ -5,14 +5,15 @@ from __future__ import annotations
 import base64
 import hashlib
 import re
+from xml.etree import ElementTree
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
 from app.i18n import CAKE_TYPES, FLAVORS, SPONGES, t
 from app.main import app
-from app.routers.orders import _SITEMAP_PATHS
-from app.seo import AREA_SERVED
+from app.seo import AREA_SERVED, PUBLIC_PATHS
 
 client = TestClient(app)
 BASE = settings.base_url
@@ -32,11 +33,71 @@ def test_sitemap_lists_all_public_pages_with_alternates():
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("application/xml")
     xml = r.text
-    for path in _SITEMAP_PATHS:
+    for path in PUBLIC_PATHS:
         assert f"<loc>{BASE}{path}</loc>" in xml
     # hreflang alternates present (at least hu + x-default).
     assert 'hreflang="hu"' in xml
     assert 'hreflang="x-default"' in xml
+
+
+def _head_links(html: str) -> tuple[str, dict[str, str]]:
+    """(canonical, {hreflang: URL}) of a page."""
+    canonicals = re.findall(r'<link rel="canonical" href="([^"]+)">', html)
+    assert len(canonicals) == 1
+    alternates = re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', html)
+    return canonicals[0], dict(alternates)
+
+
+@pytest.mark.parametrize("path", PUBLIC_PATHS)
+def test_every_hreflang_url_is_indexable_without_cookies(monkeypatch, path):
+    monkeypatch.setattr(settings, "enabled_locales", ("hu", "en", "de"))
+    _, alternates = _head_links(TestClient(app).get(path).text)
+    assert alternates == {
+        "hu": f"{BASE}{path}",
+        "en": f"{BASE}{path}?lang=en",
+        "de": f"{BASE}{path}?lang=de",
+        "x-default": f"{BASE}{path}",
+    }
+    for hreflang, url in alternates.items():
+        # A new client per request: crawlers send no cookies.
+        r = TestClient(app).get(url.removeprefix(BASE), follow_redirects=False)
+        assert r.status_code == 200, url
+        locale = "hu" if hreflang == "x-default" else hreflang
+        assert f'<html lang="{locale}"' in r.text
+        # Self-referencing, and every variant lists the same set.
+        assert _head_links(r.text) == (url, alternates)
+        assert f'<meta property="og:url" content="{url}">' in r.text
+
+
+def test_sitemap_agrees_with_the_pages(monkeypatch):
+    monkeypatch.setattr(settings, "enabled_locales", ("hu", "en"))
+    ns = {
+        "s": "http://www.sitemaps.org/schemas/sitemap/0.9",
+        "x": "http://www.w3.org/1999/xhtml",
+    }
+    root = ElementTree.fromstring(client.get("/sitemap.xml").text)  # noqa: S314 - our own XML
+    entries = root.findall("s:url", ns)
+    assert len(entries) == 2 * len(PUBLIC_PATHS)
+    for entry in entries:
+        loc = entry.findtext("s:loc", namespaces=ns)
+        assert loc is not None
+        links = {e.attrib["hreflang"]: e.attrib["href"] for e in entry.findall("x:link", ns)}
+        r = TestClient(app).get(loc.removeprefix(BASE), follow_redirects=False)
+        assert r.status_code == 200, loc
+        assert _head_links(r.text) == (loc, links)
+
+
+def test_canonical_follows_the_cookie_language():
+    # The clean URL shows a returning visitor their language: it is that page.
+    html = TestClient(app, cookies={"lang": "en"}).get("/rolam").text
+    assert _head_links(html)[0] == f"{BASE}/rolam?lang=en"
+
+
+def test_verify_pages_advertise_no_indexable_url(clean_db):
+    r = client.get("/verify/no-such-token")
+    assert r.status_code == 404
+    assert 'rel="canonical"' not in r.text
+    assert "hreflang" not in r.text
 
 
 def test_home_has_seo_meta_and_og():
@@ -73,7 +134,7 @@ def test_llm_summary_served_and_linked():
 
 def test_llm_summary_covers_pages_options_and_contact():
     body = client.get("/llms.txt").text
-    for path in _SITEMAP_PATHS:
+    for path in PUBLIC_PATHS:
         assert f"]({BASE}{path})" in body
     for field, slugs in (("cake_type", CAKE_TYPES), ("sponge", SPONGES), ("flavor", FLAVORS)):
         for slug in slugs:

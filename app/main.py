@@ -23,7 +23,7 @@ from app.config import settings
 from app.db import engine
 from app.i18n import resolve_locale
 from app.routers import orders as orders_router
-from app.seo import structured_data_csp_hash
+from app.seo import PUBLIC_PATHS, structured_data_csp_hash
 
 # uvicorn configures only its own loggers; without this the app's INFO messages
 # (Turnstile rejections, honeypot hits, forwarded orders) are dropped.
@@ -85,6 +85,30 @@ def _safe_redirect_path(raw_path: str) -> str:
     return "/"
 
 
+async def _switch_language(request: Request, lang: str, call_next) -> Response:
+    """Answer a GET with ?lang=, remembering a valid choice in a cookie.
+
+    A public page in a non-default language is served right here: crawlers keep
+    no cookies, so this URL is the only way they can see (and index) it. All else
+    goes to the clean path: the default language lives there, an unknown or
+    disabled one has no page, and /verify takes its language from the order.
+    """
+    is_valid = resolve_locale(lang) == lang
+    if is_valid and lang != settings.default_locale and request.url.path in PUBLIC_PATHS:
+        response: Response = await call_next(request)
+    else:
+        response = RedirectResponse(url=_safe_redirect_path(request.url.path), status_code=303)
+    if is_valid:
+        response.set_cookie(
+            "lang",
+            lang,
+            max_age=60 * 60 * 24 * 180,
+            httponly=True,
+            samesite="lax",
+        )
+    return response
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next) -> Response:
     # /metrics is ops-only: reachable in-cluster (Prometheus, internal Traefik)
@@ -92,16 +116,8 @@ async def security_headers(request: Request, call_next) -> Response:
     host = request.headers.get("host", "").split(":", 1)[0].rstrip(".").lower()
     if request.url.path == "/metrics" and host in settings.public_hosts:
         response: Response = JSONResponse({"detail": "Not Found"}, status_code=404)
-    # ?lang=xx on any GET page → persist the choice, redirect to a clean URL.
     elif request.method == "GET" and (lang := request.query_params.get("lang")) is not None:
-        response = RedirectResponse(url=_safe_redirect_path(request.url.path), status_code=303)
-        response.set_cookie(
-            "lang",
-            resolve_locale(lang),
-            max_age=60 * 60 * 24 * 180,
-            httponly=True,
-            samesite="lax",
-        )
+        response = await _switch_language(request, lang, call_next)
     else:
         response = await call_next(request)
     for name, value in SECURITY_HEADERS.items():
