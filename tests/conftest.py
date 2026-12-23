@@ -47,6 +47,14 @@ def outbox(monkeypatch):
     return sent
 
 
+@pytest.fixture(autouse=True)
+def no_dns(monkeypatch):
+    """No MX lookups from tests: example.com would (rightly) be refused."""
+    from app.services import orders
+
+    monkeypatch.setattr(orders, "domain_takes_mail", lambda email: True)
+
+
 @pytest.fixture
 def fast_form(monkeypatch):
     """Disable the min-fill-time check so tests can submit instantly."""

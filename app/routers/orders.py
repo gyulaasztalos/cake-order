@@ -315,7 +315,13 @@ def submit_offer(
     if not turnstile.verify(turnstile_token):
         return form_page(data=data, banner="error.turnstile", status_code=400)
 
-    # 5) Rate limits (per IP, then per e-mail address). Commit the recorded
+    # 5) Can the domain receive mail at all? A typo (gmail.con) is worth telling now:
+    # the verification link would never arrive. After Turnstile, so bots can't make
+    # us do DNS lookups; before the rate limits, so a typo spends no budget.
+    if not orders.domain_takes_mail(data.email):
+        return form_page(data=data, errors={"email": "error.email_domain"}, status_code=422)
+
+    # 6) Rate limits (per IP, then per e-mail address). Commit the recorded
     # events immediately: a later mailer rollback must NOT erase them, or the
     # counters could never trip during an SMTP outage — exactly when they matter.
     ip = ratelimit.client_ip(x_forwarded_for, request.client.host if request.client else None)
@@ -332,7 +338,7 @@ def submit_offer(
     if not within_budget:
         return form_page(data=data, banner="error.rate_limited", status_code=429)
 
-    # 6) Persist pending offer request + send the verification e-mail.
+    # 7) Persist pending offer request + send the verification e-mail.
     order, raw_token = orders.create_or_refresh_pending(session, data, locale)
     try:
         mailer.send_verification(order, orders.verification_url(raw_token))

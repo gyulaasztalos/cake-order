@@ -222,6 +222,9 @@ HU: dict[str, str] = {
     # validation errors
     "error.name_required": "Kérlek, add meg a neved.",
     "error.email_invalid": "Kérlek, érvényes e-mail címet adj meg.",
+    "error.email_domain": (
+        "Erre az e-mail címre nem lehet levelet küldeni. Kérlek, nézd meg, nincs-e elírva."
+    ),
     "error.phone_invalid": "Kérlek, érvényes telefonszámot adj meg.",
     "error.due_date_invalid": "Kérlek, válassz dátumot.",
     "error.due_date_too_soon": "A megadott dátum túl közeli — legalább {days} nap szükséges.",
@@ -493,6 +496,7 @@ EN: dict[str, str] = {
     "form.submit": "Send offer request",
     "error.name_required": "Please enter your name.",
     "error.email_invalid": "Please enter a valid e-mail address.",
+    "error.email_domain": ("This e-mail address can't receive mail. Please check it for a typo."),
     "error.phone_invalid": "Please enter a valid phone number.",
     "error.due_date_invalid": "Please pick a date.",
     "error.due_date_too_soon": "That date is too soon — at least {days} days are needed.",
@@ -761,6 +765,9 @@ DE: dict[str, str] = {
     "form.submit": "Angebotsanfrage senden",
     "error.name_required": "Bitte geben Sie Ihren Namen ein.",
     "error.email_invalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+    "error.email_domain": (
+        "An diese E-Mail-Adresse kann nichts zugestellt werden. Bitte prüfen Sie die Schreibweise."
+    ),
     "error.phone_invalid": "Bitte geben Sie eine gültige Telefonnummer ein.",
     "error.due_date_invalid": "Bitte wählen Sie ein Datum.",
     "error.due_date_too_soon": (
