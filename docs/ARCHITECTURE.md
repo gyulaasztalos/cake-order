@@ -190,8 +190,8 @@ This app is **public and unauthenticated**, so defense is layered:
 
 When adding a feature, keep the CSP strict: put JS in an **external file** under
 `/static/js/` (like `lightbox.js`) and wire it with `addEventListener`, never
-inline `<script>` or `on*` attributes. A test (`tests/test_security.py`) fails if
-inline script sneaks in.
+inline `<script>` or `on*` attributes. `tests/test_security.py` only looks for
+`<script>` and `onclick=` on the home page, so check other templates yourself.
 
 ## 6. i18n
 
@@ -272,10 +272,10 @@ own Postgres; the privacy page copy switches to describe it. See the ArgoCD
 
 ## 10. Gotchas & conventions
 
-- **Python 3.14 target.** `except A, B:` without parentheses is valid (PEP 758);
+- **Python 3.14 is the minimum.** `except A, B:` without parentheses is valid (PEP 758);
   `ruff format` strips the redundant parens — this is correct, not a bug.
-- **Commit-before-redirect / commit-before-ack.** DB durability must precede any
-  externally observable success (a 303 redirect, or the intake 201). See the
+- **Commit before any externally observable success.** DB durability must precede the
+  "submitted" and "verified" pages and the customer confirmation e-mail. See the
   rate-event commit and the verify flow.
 - **`get_session()`** commits in its post-yield teardown, which FastAPI runs *after*
   the response has been sent; where a later step must

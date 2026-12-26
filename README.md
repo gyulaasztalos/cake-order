@@ -29,8 +29,8 @@ address on the submitted request.
   verification link; only then are e-mails sent and the draft forwarded.
 - **Gallery with lightbox** — thumbnails in a grid, click for a full-size
   overlay viewer with prev/next; a half-faded hero photo behind the headline.
-- **GDPR-minded**: only a SHA-256 digest of the token is stored; raw IPs/e-mails
-  are never persisted (salted-hash rate ledger); a retention CronJob purges old
+- **GDPR-minded**: only a SHA-256 digest of the token is stored; the rate-limit ledger
+  holds only salted hashes of IPs and e-mails; a retention CronJob purges old
   rows; a cookie-less analytics option (Umami).
 - **SEO**: per-page titles/descriptions, canonical + `hreflang`, Open Graph,
   JSON-LD `Bakery` (allow-listed by hash under a strict CSP), `sitemap.xml`,
@@ -39,7 +39,7 @@ address on the submitted request.
 ## Stack
 
 FastAPI · SQLAlchemy 2.0 · Alembic · Jinja + a little vanilla JS · Pico.css ·
-PostgreSQL · Python 3.14. Packaged with **uv**, built as a multi-arch
+PostgreSQL · Python 3.14+. Packaged with **uv**, built as a multi-arch
 (amd64 + arm64) Docker image, deployed to a k3s HomeLab via **ArgoCD** GitOps,
 and exposed publicly through a **Cloudflare Tunnel** (no open ports).
 
@@ -65,7 +65,7 @@ apply migrations:
 
 ```bash
 podman run -d --name cakeorderpg -e POSTGRES_PASSWORD=devpass -e POSTGRES_USER=cake \
-  -e POSTGRES_DB=cake-order -p 55433:5432 postgres:18
+  -e POSTGRES_DB=cake-order -p 55433:5432 postgres:19
 export DATABASE_URL="postgresql+psycopg://cake:devpass@localhost:55433/cake-order"
 uv run alembic upgrade head
 uv run pytest                             # run a single test: uv run pytest tests/test_seo.py -q

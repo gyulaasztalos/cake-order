@@ -68,7 +68,8 @@ imports can be slow — be patient rather than assuming a hang.
   hash/nonce-allow-listed in `_build_csp()` (see `app/seo.py` for the pattern).
 - **Every user-facing string goes through `t()`** with all three locales
   (`hu`/`en`/`de`) added. Hungarian voice is informal (*tegeződés*); customers
-  send an *ajánlatkérés*, never a *rendelés*.
+  send an *ajánlatkérés*, never a *rendelés*. Only the `seo.*` titles and
+  descriptions may use *rendelés*, because people search for it.
 - **Never claim a cake is "gluten-free" / *gluténmentes***: cross-contamination
   can't be ruled out and the term is regulated (EU 828/2014). Say *búzaliszt nélkül*
   and keep the coeliac/severe-allergy warning (`fit.diet.body`, `form.diet_hint`,
@@ -88,8 +89,10 @@ imports can be slow — be patient rather than assuming a hang.
   pages, the customer confirmation e-mail).
   Rate events are committed before mailing; the chef e-mail is the primary
   delivery and gates the `confirmed` status.
-- **Secrets/PII**: only the SHA-256 of the verification token is stored; raw
-  IPs/e-mails are never persisted. Keep it that way.
+- **Secrets/PII**: only the SHA-256 of the verification token is stored, and
+  `rate_events` holds only salted hashes, never raw IPs/e-mails. `orders` does keep the
+  customer's contact details, but only until the purge job deletes the row. Don't
+  store or log raw IPs/e-mails anywhere else.
 - **`MIN_LEAD_DAYS` and all limits are env-driven** — read `settings.*`, don't
   hardcode. Templates already interpolate `{days}` from `settings.min_lead_days`.
 - **CI parity** with cake-pricing (Postgres service + `alembic upgrade head`);
